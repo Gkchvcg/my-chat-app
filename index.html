@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Chat App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; /* bg-gray-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; /* bg-gray-600 */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; /* bg-gray-500 */
+        }
+        .prose {
+            max-width: 100%;
+        }
+        .prose pre {
+            position: relative;
+            background-color: #111827; /* bg-gray-900 */
+            color: #d1d5db; /* text-gray-300 */
+            padding: 1.5rem 1rem 1rem 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .prose code {
+            color: #d1d5db;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: #4b5563;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.75rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .prose pre:hover .copy-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-800 text-gray-200 flex h-screen">
+
+    <!-- Sidebar -->
+    <aside class="bg-gray-900 text-white w-64 flex-shrink-0 flex flex-col">
+        <div class="p-4 border-b border-gray-700 space-y-3">
+            <button id="new-chat-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 rounded-lg p-2 flex items-center justify-center gap-2 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                New Chat
+            </button>
+            <button id="summarize-btn" class="w-full bg-gray-700 hover:bg-gray-600 rounded-lg p-2 flex items-center justify-center gap-2 transition text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+                Summarize Conversation
+            </button>
+        </div>
+        <nav class="flex-1 overflow-y-auto p-4 space-y-2">
+            <a href="#" class="block p-2 rounded-lg text-gray-400 text-sm">Welcome & Introduction</a>
+        </nav>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <div class="flex flex-col flex-1">
+        <header class="bg-gray-800 border-b border-gray-700 p-4">
+            <h1 class="text-xl font-semibold text-center text-white">Gemini Chat</h1>
+        </header>
+
+        <main id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-6">
+            <div id="chat-log" class="space-y-6 max-w-4xl mx-auto">
+                <!-- Initial Welcome Message -->
+                <div class="flex items-start gap-4">
+                    <div class="bg-indigo-500 p-2 rounded-full flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><path d="M12 8V4H8"/><rect x="4" y="12" width="16" height="8" rx="2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 12v-2a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2"/></svg>
+                    </div>
+                    <div class="bg-gray-700 rounded-lg p-4 prose prose-invert">
+                        <p>Hello! I'm a chat assistant powered by the Gemini API. How can I help you today?</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Suggested Replies Container -->
+            <div id="suggested-replies-container" class="max-w-4xl mx-auto mt-4 flex flex-wrap gap-2"></div>
+        </main>
+
+        <footer class="bg-gray-800 border-t border-gray-700 p-4">
+            <div class="max-w-4xl mx-auto">
+                <div class="relative bg-gray-700 rounded-lg">
+                    <textarea id="user-input" class="w-full bg-transparent border-none rounded-lg p-4 pr-14 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" placeholder="Type your message..." rows="1"></textarea>
+                    <button id="send-button" class="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-indigo-600 rounded-full hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-500 disabled:cursor-not-allowed transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const chatLog = document.getElementById('chat-log');
+        const chatContainer = document.getElementById('chat-container');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const summarizeBtn = document.getElementById('summarize-btn');
+        const suggestedRepliesContainer = document.getElementById('suggested-replies-container');
+
+        // ===============================================================
+        // IMPORTANT: PASTE YOUR GEMINI API KEY HERE
+        // You can get a key from https://aistudio.google.com/
+        const GEMINI_API_KEY = "AIzaSyAb3mcABqSR6pJRMwV4mt2d8DeQO-a0jl0"; 
+        // ===============================================================
+
+        let chatHistory = [];
+
+        // --- Refactored Gemini API call function ---
+        async function callGemini(history, generationConfig = null) {
+            if (!GEMINI_API_KEY) {
+                return "Error: Gemini API key is missing. Please add your key to the script.";
+            }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GEMINI_API_KEY}`;
+            const payload = { contents: history };
+            if (generationConfig) {
+                payload.generationConfig = generationConfig;
+            }
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts) {
+                    return result.candidates[0].content.parts[0].text;
+                } else {
+                    console.error("Unexpected API response structure:", result);
+                    if (result.promptFeedback && result.promptFeedback.blockReason) {
+                         return `Response blocked due to: ${result.promptFeedback.blockReason}. Please modify your prompt.`;
+                    }
+                    return "Sorry, I couldn't get a response. The structure was unexpected.";
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                return `An error occurred: ${error.message}`;
+            }
+        }
+
+        // --- Function to add messages to the chat log ---
+        function addMessageToLog(sender, message, isUser, isSystem = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex items-start gap-4 ${isUser ? 'justify-end' : ''}`;
+            
+            const iconDiv = document.createElement('div');
+            iconDiv.className = `p-2 rounded-full flex-shrink-0 ${isUser ? 'bg-gray-600' : isSystem ? 'bg-yellow-500' : 'bg-indigo-500'}`;
+            
+            const proseDiv = document.createElement('div');
+            proseDiv.className = `rounded-lg p-4 prose prose-invert ${isUser ? 'bg-gray-600' : 'bg-gray-700'}`;
+            
+            if (isUser) {
+                iconDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+                proseDiv.innerHTML = `<p>${message.replace(/\n/g, '<br>')}</p>`;
+                messageDiv.append(proseDiv, iconDiv);
+            } else {
+                iconDiv.innerHTML = isSystem ? 
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>` :
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><path d="M12 8V4H8"/><rect x="4" y="12" width="16" height="8" rx="2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 12v-2a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2"/></svg>`;
+                proseDiv.innerHTML = marked.parse(message);
+                messageDiv.append(iconDiv, proseDiv);
+            }
+            
+            chatLog.appendChild(messageDiv);
+            addCopyButtons();
+            scrollToBottom();
+        }
+        
+        function showLoadingIndicator() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-indicator';
+            loadingDiv.className = 'flex items-start gap-4';
+            loadingDiv.innerHTML = `
+                <div class="bg-indigo-500 p-2 rounded-full flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><path d="M12 8V4H8"/><rect x="4" y="12" width="16" height="8" rx="2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 12v-2a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2"/></svg>
+                </div>
+                <div class="bg-gray-700 rounded-lg p-4 prose prose-invert">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-gray-400 rounded-full animate-pulse"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style="animation-delay: 0.2s;"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style="animation-delay: 0.4s;"></div>
+                    </div>
+                </div>
+            `;
+            chatLog.appendChild(loadingDiv);
+            scrollToBottom();
+        }
+        
+        function removeLoadingIndicator() {
+            const indicator = document.getElementById('loading-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        async function handleSendMessage(promptOverride = null) {
+            const prompt = promptOverride || userInput.value.trim();
+            if (!prompt) return;
+
+            addMessageToLog('You', prompt, true);
+            userInput.value = '';
+            userInput.rows = 1;
+            sendButton.disabled = true;
+            clearSuggestedReplies();
+
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+            
+            showLoadingIndicator();
+            const responseText = await callGemini(chatHistory);
+            removeLoadingIndicator();
+            
+            chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+            addMessageToLog('Gemini', responseText, false);
+            
+            sendButton.disabled = false;
+            userInput.focus();
+            
+            getSuggestedReplies();
+        }
+        
+        async function getSuggestedReplies() {
+            const suggestionPrompt = "Based on our conversation, suggest three distinct and relevant short replies for me to continue the conversation. Return them as a JSON object with a key 'suggestions' containing an array of strings.";
+            const tempHistory = [...chatHistory, { role: "user", parts: [{ text: suggestionPrompt }] }];
+            
+            const generationConfig = {
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: "OBJECT",
+                    properties: { "suggestions": { type: "ARRAY", items: { type: "STRING" } } }
+                }
+            };
+
+            const responseText = await callGemini(tempHistory, generationConfig);
+            try {
+                const parsedJson = JSON.parse(responseText);
+                if (parsedJson.suggestions && Array.isArray(parsedJson.suggestions)) {
+                    displaySuggestedReplies(parsedJson.suggestions);
+                }
+            } catch (e) {
+                console.error("Failed to parse suggested replies:", e);
+            }
+        }
+
+        function displaySuggestedReplies(suggestions) {
+            clearSuggestedReplies();
+            suggestions.slice(0, 3).forEach(suggestion => {
+                const button = document.createElement('button');
+                button.textContent = `✨ ${suggestion}`;
+                button.className = "bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm py-1.5 px-3 rounded-full transition";
+                button.onclick = () => {
+                    handleSendMessage(suggestion);
+                };
+                suggestedRepliesContainer.appendChild(button);
+            });
+        }
+
+        function clearSuggestedReplies() {
+            suggestedRepliesContainer.innerHTML = '';
+        }
+
+        async function handleSummarize() {
+            if (chatHistory.length < 2) {
+                addMessageToLog('System', "There isn't enough conversation history to summarize yet.", false, true);
+                return;
+            }
+            const summaryPrompt = "Provide a concise, neutral summary of our conversation in a few bullet points. Start with 'Here is a summary of our conversation:'";
+            const tempHistory = [...chatHistory, { role: "user", parts: [{ text: summaryPrompt }] }];
+            
+            showLoadingIndicator();
+            const summaryText = await callGemini(tempHistory);
+            removeLoadingIndicator();
+            addMessageToLog('System', summaryText, false, true);
+        }
+
+        function addCopyButtons() {
+            chatLog.querySelectorAll('pre').forEach(block => {
+                if (block.querySelector('.copy-btn')) return;
+                const copyButton = document.createElement('button');
+                copyButton.className = 'copy-btn';
+                copyButton.textContent = 'Copy';
+                block.appendChild(copyButton);
+                copyButton.addEventListener('click', () => {
+                    const code = block.querySelector('code').innerText;
+                    const textarea = document.createElement('textarea');
+                    textarea.value = code;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    copyButton.textContent = 'Copied!';
+                    setTimeout(() => { copyButton.textContent = 'Copy'; }, 2000);
+                });
+            });
+        }
+
+        userInput.addEventListener('input', () => {
+            userInput.rows = 1;
+            const scrollHeight = userInput.scrollHeight;
+            const lineHeight = parseInt(getComputedStyle(userInput).lineHeight);
+            userInput.rows = Math.min(Math.ceil(scrollHeight / lineHeight), 5);
+        });
+
+        sendButton.addEventListener('click', () => handleSendMessage());
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+            }
+        });
+        
+        newChatBtn.addEventListener('click', () => {
+            chatLog.innerHTML = `<div class="flex items-start gap-4"><div class="bg-indigo-500 p-2 rounded-full flex-shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white h-5 w-5"><path d="M12 8V4H8"/><rect x="4" y="12" width="16" height="8" rx="2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 12v-2a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2"/></svg></div><div class="bg-gray-700 rounded-lg p-4 prose prose-invert"><p>Hello! I'm a chat assistant powered by the Gemini API. How can I help you today?</p></div></div>`;
+            chatHistory = [];
+            clearSuggestedReplies();
+        });
+
+        summarizeBtn.addEventListener('click', handleSummarize);
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>
